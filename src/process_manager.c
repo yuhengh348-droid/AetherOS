@@ -125,7 +125,7 @@ void aetheros_print_process_info(long pid)
         return;
     }
 
-    printf("\n========== PROCESS %ld =========="\n", pid);
+    printf("\n========== PROCESS %ld ==========\n", pid);
     while (fgets(line, sizeof(line), status) != NULL) {
         if (strncmp(line, "Name:", 5) == 0
             || strncmp(line, "State:", 6) == 0
