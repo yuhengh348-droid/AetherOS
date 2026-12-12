@@ -2,7 +2,7 @@
 #define AETHEROS_H
 
 #define AETHEROS_NAME "AetherOS"
-#define AETHEROS_VERSION "0.3.0"
+#define AETHEROS_VERSION "0.4.0"
 
 void aetheros_print_banner(void);
 void aetheros_print_help(void);
@@ -17,5 +17,9 @@ void aetheros_print_uptime(void);
 void aetheros_print_processes(void);
 void aetheros_print_process_info(long pid);
 void aetheros_print_process_count(void);
+void aetheros_top_processes(void);
+void aetheros_print_process_memory(void);
+void aetheros_search_processes(const char *term);
+void aetheros_watch_process(long pid);
 
 #endif
