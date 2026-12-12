@@ -4,7 +4,7 @@ CPPFLAGS ?= -Iinclude
 LDFLAGS ?=
 
 TARGET := build/aetheros
-SOURCES := src/main.c src/system_info.c src/process_manager.c
+SOURCES := src/main.c src/system_info.c src/process_manager.c src/process_monitor.c
 OBJECTS := $(SOURCES:src/%.c=build/%.o)
 
 .PHONY: all clean run
