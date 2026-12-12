@@ -1,6 +1,8 @@
 #include "aetheros.h"
 
+#include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define INPUT_SIZE 256
@@ -20,18 +22,21 @@ void aetheros_print_banner(void)
 void aetheros_print_help(void)
 {
     puts("Available commands:");
-    puts("  help     Show this help message");
-    puts("  about    Show project information");
-    puts("  status   Show runtime status");
-    puts("  system   Show all detected system information");
-    puts("  cpu      Show processor information");
-    puts("  memory   Show memory information");
-    puts("  kernel   Show Linux kernel information");
-    puts("  uptime   Show system uptime");
-    puts("  version  Show version");
-    puts("  clear    Clear the terminal");
-    puts("  exit     Exit AetherOS");
-    puts("  quit     Exit AetherOS");
+    puts("  help          Show this help message");
+    puts("  about         Show project information");
+    puts("  status        Show runtime status");
+    puts("  system        Show all detected system information");
+    puts("  cpu           Show processor information");
+    puts("  memory        Show memory information");
+    puts("  kernel        Show Linux kernel information");
+    puts("  uptime        Show system uptime");
+    puts("  processes     List running processes");
+    puts("  process PID   Show details for a process ID");
+    puts("  process-count Show the number of visible processes");
+    puts("  version       Show version");
+    puts("  clear         Clear the terminal");
+    puts("  exit          Exit AetherOS");
+    puts("  quit          Exit AetherOS");
 }
 
 static void print_status(void)
@@ -40,6 +45,7 @@ static void print_status(void)
     puts("Execution mode: userspace prototype");
     puts("Core language: C");
     puts("System information: available");
+    puts("Process manager: available");
     puts("AI services: not connected");
 }
 
@@ -62,6 +68,21 @@ static void handle_command(const char *command, int *should_exit)
         aetheros_print_kernel_info();
     } else if (strcmp(command, "uptime") == 0) {
         aetheros_print_uptime();
+    } else if (strcmp(command, "processes") == 0) {
+        aetheros_print_processes();
+    } else if (strcmp(command, "process-count") == 0) {
+        aetheros_print_process_count();
+    } else if (strncmp(command, "process ", 8) == 0) {
+        char *end = NULL;
+        long pid;
+
+        errno = 0;
+        pid = strtol(command + 8, &end, 10);
+        if (errno != 0 || end == command + 8 || *end != '\0' || pid <= 0) {
+            puts("Usage: process PID");
+        } else {
+            aetheros_print_process_info(pid);
+        }
     } else if (strcmp(command, "version") == 0) {
         printf("%s %s\n", AETHEROS_NAME, AETHEROS_VERSION);
     } else if (strcmp(command, "clear") == 0) {
