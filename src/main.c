@@ -22,21 +22,25 @@ void aetheros_print_banner(void)
 void aetheros_print_help(void)
 {
     puts("Available commands:");
-    puts("  help          Show this help message");
-    puts("  about         Show project information");
-    puts("  status        Show runtime status");
-    puts("  system        Show all detected system information");
-    puts("  cpu           Show processor information");
-    puts("  memory        Show memory information");
-    puts("  kernel        Show Linux kernel information");
-    puts("  uptime        Show system uptime");
-    puts("  processes     List running processes");
-    puts("  process PID   Show details for a process ID");
-    puts("  process-count Show the number of visible processes");
-    puts("  version       Show version");
-    puts("  clear         Clear the terminal");
-    puts("  exit          Exit AetherOS");
-    puts("  quit          Exit AetherOS");
+    puts("  help                Show this help message");
+    puts("  about               Show project information");
+    puts("  status              Show runtime status");
+    puts("  system              Show all detected system information");
+    puts("  cpu                 Show processor information");
+    puts("  memory              Show memory information");
+    puts("  kernel              Show Linux kernel information");
+    puts("  uptime              Show system uptime");
+    puts("  processes           List running processes");
+    puts("  process PID         Show details for a process ID");
+    puts("  process-count       Show the number of visible processes");
+    puts("  top                 Live process overview (Ctrl+C to return)");
+    puts("  process-memory      List processes by memory usage");
+    puts("  process-search NAME Search processes by name");
+    puts("  watch PID           Monitor one process (Ctrl+C to return)");
+    puts("  version             Show version");
+    puts("  clear               Clear the terminal");
+    puts("  exit                Exit AetherOS");
+    puts("  quit                Exit AetherOS");
 }
 
 static void print_status(void)
@@ -46,6 +50,7 @@ static void print_status(void)
     puts("Core language: C");
     puts("System information: available");
     puts("Process manager: available");
+    puts("Process monitoring: available");
     puts("AI services: not connected");
 }
 
@@ -75,13 +80,33 @@ static void handle_command(const char *command, int *should_exit)
     } else if (strncmp(command, "process ", 8) == 0) {
         char *end = NULL;
         long pid;
-
         errno = 0;
         pid = strtol(command + 8, &end, 10);
         if (errno != 0 || end == command + 8 || *end != '\0' || pid <= 0) {
             puts("Usage: process PID");
         } else {
             aetheros_print_process_info(pid);
+        }
+    } else if (strcmp(command, "top") == 0) {
+        aetheros_top_processes();
+    } else if (strcmp(command, "process-memory") == 0) {
+        aetheros_print_process_memory();
+    } else if (strncmp(command, "process-search ", 15) == 0) {
+        const char *term = command + 15;
+        if (*term == '\0') {
+            puts("Usage: process-search NAME");
+        } else {
+            aetheros_search_processes(term);
+        }
+    } else if (strncmp(command, "watch ", 6) == 0) {
+        char *end = NULL;
+        long pid;
+        errno = 0;
+        pid = strtol(command + 6, &end, 10);
+        if (errno != 0 || end == command + 6 || *end != '\0' || pid <= 0) {
+            puts("Usage: watch PID");
+        } else {
+            aetheros_watch_process(pid);
         }
     } else if (strcmp(command, "version") == 0) {
         printf("%s %s\n", AETHEROS_NAME, AETHEROS_VERSION);
@@ -103,15 +128,12 @@ void aetheros_run_shell(void)
     while (!should_exit) {
         printf("aetheros> ");
         fflush(stdout);
-
         if (fgets(input, sizeof(input), stdin) == NULL) {
             break;
         }
-
         input[strcspn(input, "\r\n")] = '\0';
         handle_command(input, &should_exit);
     }
-
     puts("Leaving AetherOS prototype.");
 }
 
