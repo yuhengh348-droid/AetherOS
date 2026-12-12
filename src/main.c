@@ -9,7 +9,7 @@ void aetheros_print_banner(void)
 {
     puts("");
     puts("==================================");
-    puts("          AetherOS 0.1.0");
+    printf("          %s %s\n", AETHEROS_NAME, AETHEROS_VERSION);
     puts("     AI-oriented OS prototype");
     puts("==================================");
     puts("This is a userspace prototype, not a bootable OS.");
@@ -23,6 +23,11 @@ void aetheros_print_help(void)
     puts("  help     Show this help message");
     puts("  about    Show project information");
     puts("  status   Show runtime status");
+    puts("  system   Show all detected system information");
+    puts("  cpu      Show processor information");
+    puts("  memory   Show memory information");
+    puts("  kernel   Show Linux kernel information");
+    puts("  uptime   Show system uptime");
     puts("  version  Show version");
     puts("  clear    Clear the terminal");
     puts("  exit     Exit AetherOS");
@@ -34,6 +39,7 @@ static void print_status(void)
     puts("AetherOS status: running");
     puts("Execution mode: userspace prototype");
     puts("Core language: C");
+    puts("System information: available");
     puts("AI services: not connected");
 }
 
@@ -43,9 +49,19 @@ static void handle_command(const char *command, int *should_exit)
         aetheros_print_help();
     } else if (strcmp(command, "about") == 0) {
         puts("AetherOS is an experimental AI-oriented operating-system project.");
-        puts("The current version is a small C program running on Linux/WSL.");
+        puts("The current version is a C program running on Linux/WSL.");
     } else if (strcmp(command, "status") == 0) {
         print_status();
+    } else if (strcmp(command, "system") == 0) {
+        aetheros_print_system_info();
+    } else if (strcmp(command, "cpu") == 0) {
+        aetheros_print_cpu_info();
+    } else if (strcmp(command, "memory") == 0) {
+        aetheros_print_memory_info();
+    } else if (strcmp(command, "kernel") == 0) {
+        aetheros_print_kernel_info();
+    } else if (strcmp(command, "uptime") == 0) {
+        aetheros_print_uptime();
     } else if (strcmp(command, "version") == 0) {
         printf("%s %s\n", AETHEROS_NAME, AETHEROS_VERSION);
     } else if (strcmp(command, "clear") == 0) {
