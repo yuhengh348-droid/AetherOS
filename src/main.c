@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define INPUT_SIZE 256
+#define INPUT_SIZE 512
 
 void aetheros_print_banner(void)
 {
@@ -22,36 +22,44 @@ void aetheros_print_banner(void)
 void aetheros_print_help(void)
 {
     puts("Available commands:");
-    puts("  help                Show this help message");
-    puts("  about               Show project information");
-    puts("  status              Show runtime status");
-    puts("  system              Show all detected system information");
-    puts("  cpu                 Show processor information");
-    puts("  memory              Show memory information");
-    puts("  kernel              Show Linux kernel information");
-    puts("  uptime              Show system uptime");
-    puts("  processes           List running processes");
-    puts("  process PID         Show details for a process ID");
-    puts("  process-count       Show the number of visible processes");
-    puts("  top                 Live process overview (Ctrl+C to return)");
-    puts("  process-memory      List processes by memory usage");
-    puts("  process-search NAME Search processes by name");
-    puts("  watch PID           Monitor one process (Ctrl+C to return)");
-    puts("  version             Show version");
-    puts("  clear               Clear the terminal");
-    puts("  exit                Exit AetherOS");
-    puts("  quit                Exit AetherOS");
+    puts("  help                 Show this help message");
+    puts("  about                Show project information");
+    puts("  status               Show runtime status");
+    puts("  system               Show all detected system information");
+    puts("  cpu                  Show processor information");
+    puts("  memory               Show memory information");
+    puts("  kernel               Show Linux kernel information");
+    puts("  uptime               Show system uptime");
+    puts("  processes            List running processes");
+    puts("  process PID          Show details for a process ID");
+    puts("  process-count        Show the number of visible processes");
+    puts("  top                  Live process overview (Ctrl+C to return)");
+    puts("  process-memory       List processes by memory usage");
+    puts("  process-search NAME  Search processes by name");
+    puts("  watch PID            Monitor one process (Ctrl+C to return)");
+    puts("  ai-status            Show AI service config and reachability");
+    puts("  ai-config [ARGS]     View or update AI endpoint/model settings");
+    puts("  ai-models            List models available from the AI service");
+    puts("  ai PROMPT            Send a prompt to the configured AI model");
+    puts("  ai-sys PROMPT        Ask the AI with live host system context");
+    puts("  version              Show version");
+    puts("  clear                Clear the terminal");
+    puts("  exit                 Exit AetherOS");
+    puts("  quit                 Exit AetherOS");
 }
 
 static void print_status(void)
 {
+    int ai_ok = aetheros_ai_is_reachable();
+
     puts("AetherOS status: running");
     puts("Execution mode: userspace prototype");
     puts("Core language: C");
     puts("System information: available");
     puts("Process manager: available");
     puts("Process monitoring: available");
-    puts("AI services: not connected");
+    printf("AI services: %s\n",
+           ai_ok ? "connected" : "configured (endpoint unreachable)");
 }
 
 static void handle_command(const char *command, int *should_exit)
@@ -108,6 +116,24 @@ static void handle_command(const char *command, int *should_exit)
         } else {
             aetheros_watch_process(pid);
         }
+    } else if (strcmp(command, "ai-status") == 0) {
+        aetheros_ai_print_status();
+    } else if (strcmp(command, "ai-config") == 0) {
+        aetheros_ai_configure("");
+    } else if (strncmp(command, "ai-config ", 10) == 0) {
+        aetheros_ai_configure(command + 10);
+    } else if (strcmp(command, "ai-models") == 0) {
+        aetheros_ai_list_models();
+    } else if (strcmp(command, "ai") == 0 || strcmp(command, "ask") == 0) {
+        puts("Usage: ai PROMPT");
+    } else if (strncmp(command, "ai ", 3) == 0) {
+        aetheros_ai_prompt(command + 3, 0);
+    } else if (strncmp(command, "ask ", 4) == 0) {
+        aetheros_ai_prompt(command + 4, 0);
+    } else if (strcmp(command, "ai-sys") == 0) {
+        puts("Usage: ai-sys PROMPT");
+    } else if (strncmp(command, "ai-sys ", 7) == 0) {
+        aetheros_ai_prompt(command + 7, 1);
     } else if (strcmp(command, "version") == 0) {
         printf("%s %s\n", AETHEROS_NAME, AETHEROS_VERSION);
     } else if (strcmp(command, "clear") == 0) {
@@ -139,6 +165,7 @@ void aetheros_run_shell(void)
 
 int main(void)
 {
+    aetheros_ai_init();
     aetheros_print_banner();
     aetheros_run_shell();
     return 0;

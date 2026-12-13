@@ -24,7 +24,7 @@ static int is_numeric_name(const char *name)
     return 1;
 }
 
-static int count_processes(void)
+int aetheros_get_process_count(void)
 {
     DIR *proc = opendir("/proc");
     struct dirent *entry;
@@ -150,7 +150,7 @@ void aetheros_print_process_info(long pid)
 
 void aetheros_print_process_count(void)
 {
-    int count = count_processes();
+    int count = aetheros_get_process_count();
 
     if (count < 0) {
         perror("Unable to read /proc");

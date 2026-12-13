@@ -4,14 +4,13 @@
 #include <string.h>
 #include <sys/utsname.h>
 
-static void print_cpu_model(void)
+static int read_cpu_model(char *out, size_t out_sz)
 {
     FILE *file = fopen("/proc/cpuinfo", "r");
     char line[256];
 
     if (file == NULL) {
-        puts("CPU model: unavailable (/proc/cpuinfo could not be opened)");
-        return;
+        return -1;
     }
 
     while (fgets(line, sizeof(line), file) != NULL) {
@@ -24,49 +23,78 @@ static void print_cpu_model(void)
                     value++;
                 }
                 value[strcspn(value, "\r\n")] = '\0';
-                printf("CPU model: %s\n", value);
+                snprintf(out, out_sz, "%s", value);
                 fclose(file);
-                return;
+                return 0;
             }
         }
     }
 
     fclose(file);
-    puts("CPU model: unavailable");
+    return -1;
 }
 
-void aetheros_print_cpu_info(void)
-{
-    puts("--- CPU ---");
-    print_cpu_model();
-}
-
-void aetheros_print_memory_info(void)
+static int read_memory_kb(unsigned long long *total_kb, unsigned long long *available_kb)
 {
     FILE *file = fopen("/proc/meminfo", "r");
     char line[256];
-    unsigned long long total_kb = 0;
-    unsigned long long available_kb = 0;
 
-    puts("--- Memory ---");
+    *total_kb = 0;
+    *available_kb = 0;
 
     if (file == NULL) {
-        puts("Memory information unavailable (/proc/meminfo could not be opened)");
-        return;
+        return -1;
     }
 
     while (fgets(line, sizeof(line), file) != NULL) {
-        if (sscanf(line, "MemTotal: %llu kB", &total_kb) == 1) {
+        if (sscanf(line, "MemTotal: %llu kB", total_kb) == 1) {
             continue;
         }
-        if (sscanf(line, "MemAvailable: %llu kB", &available_kb) == 1) {
+        if (sscanf(line, "MemAvailable: %llu kB", available_kb) == 1) {
             continue;
         }
     }
 
     fclose(file);
+    return (*total_kb > 0) ? 0 : -1;
+}
 
-    if (total_kb == 0) {
+static int read_uptime_seconds(double *uptime_seconds)
+{
+    FILE *file = fopen("/proc/uptime", "r");
+
+    if (file == NULL) {
+        return -1;
+    }
+
+    if (fscanf(file, "%lf", uptime_seconds) != 1) {
+        fclose(file);
+        return -1;
+    }
+
+    fclose(file);
+    return 0;
+}
+
+void aetheros_print_cpu_info(void)
+{
+    char model[256];
+
+    puts("--- CPU ---");
+    if (read_cpu_model(model, sizeof(model)) == 0) {
+        printf("CPU model: %s\n", model);
+    } else {
+        puts("CPU model: unavailable");
+    }
+}
+
+void aetheros_print_memory_info(void)
+{
+    unsigned long long total_kb = 0;
+    unsigned long long available_kb = 0;
+
+    puts("--- Memory ---");
+    if (read_memory_kb(&total_kb, &available_kb) != 0) {
         puts("Memory information unavailable");
         return;
     }
@@ -104,23 +132,13 @@ void aetheros_print_kernel_info(void)
 
 void aetheros_print_uptime(void)
 {
-    FILE *file = fopen("/proc/uptime", "r");
-    double uptime_seconds;
+    double uptime_seconds = 0.0;
 
     puts("--- Uptime ---");
-
-    if (file == NULL) {
-        puts("Uptime information unavailable (/proc/uptime could not be opened)");
+    if (read_uptime_seconds(&uptime_seconds) != 0) {
+        puts("Uptime information unavailable");
         return;
     }
-
-    if (fscanf(file, "%lf", &uptime_seconds) != 1) {
-        fclose(file);
-        puts("Could not read uptime");
-        return;
-    }
-
-    fclose(file);
 
     {
         unsigned long long total_seconds = (unsigned long long)uptime_seconds;
@@ -144,4 +162,50 @@ void aetheros_print_system_info(void)
     aetheros_print_uptime();
     puts("========================================");
     puts("");
+}
+
+int aetheros_format_system_summary(char *buf, size_t size)
+{
+    char cpu[256];
+    unsigned long long total_kb = 0;
+    unsigned long long avail_kb = 0;
+    double uptime_seconds = 0.0;
+    struct utsname info;
+    int proc_count;
+    int has_uname;
+    int has_cpu;
+    int has_mem;
+    int has_up;
+    int written;
+
+    if (buf == NULL || size == 0) {
+        return -1;
+    }
+
+    has_cpu = (read_cpu_model(cpu, sizeof(cpu)) == 0);
+    has_mem = (read_memory_kb(&total_kb, &avail_kb) == 0);
+    has_uname = (uname(&info) == 0);
+    has_up = (read_uptime_seconds(&uptime_seconds) == 0);
+    proc_count = aetheros_get_process_count();
+
+    written = snprintf(
+        buf, size,
+        "CPU: %s\n"
+        "Kernel: %s %s (%s)\n"
+        "Memory: %.2f GiB total, %.2f GiB available\n"
+        "Uptime: %llu seconds\n"
+        "Visible processes: %d",
+        has_cpu ? cpu : "unavailable",
+        has_uname ? info.sysname : "unknown",
+        has_uname ? info.release : "unknown",
+        has_uname ? info.machine : "unknown",
+        has_mem ? ((double)total_kb / (1024.0 * 1024.0)) : 0.0,
+        has_mem ? ((double)avail_kb / (1024.0 * 1024.0)) : 0.0,
+        has_up ? (unsigned long long)uptime_seconds : 0ULL,
+        proc_count);
+
+    if (written < 0 || (size_t)written >= size) {
+        return -1;
+    }
+    return 0;
 }
